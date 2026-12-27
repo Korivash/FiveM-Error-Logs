@@ -1,9 +1,11 @@
 import collections
 import datetime
 import json
+import os
 import pathlib
 import queue
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -24,6 +26,14 @@ class ConfigError(Exception):
     pass
 
 
+class Terminated(KeyboardInterrupt):
+    pass
+
+
+def on_terminate(number, frame):
+    raise Terminated
+
+
 def load_config(path=CONFIG_PATH):
     try:
         config = json.loads(pathlib.Path(path).read_text(encoding="utf-8-sig"))
@@ -38,6 +48,8 @@ def load_config(path=CONFIG_PATH):
     server = pathlib.Path(config.get("server_path", ""))
     if not server.is_file():
         raise ConfigError(f"server_path does not point to a file: {server}")
+    if not os.access(server, os.X_OK):
+        raise ConfigError(f'server_path is not allowed to run. Try: chmod +x "{server}"')
     if not WEBHOOK_PATTERN.fullmatch(config.get("webhook_url", "")):
         raise ConfigError("webhook_url is not a Discord webhook URL.")
 
@@ -160,7 +172,10 @@ def run_server(config, sender):
             if "error" in line.lower():
                 sender.report(line, datetime.datetime.now() - started)
         return process.wait()
-    except KeyboardInterrupt:
+    except KeyboardInterrupt as stop:
+        # Ctrl+C reaches the server by itself, a plain "kill" only reaches this program.
+        if isinstance(stop, Terminated):
+            process.terminate()
         try:
             process.wait(timeout=15)
         except subprocess.TimeoutExpired:
@@ -171,6 +186,7 @@ def run_server(config, sender):
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
+    signal.signal(signal.SIGTERM, on_terminate)
     try:
         config = load_config()
     except ConfigError as error:
