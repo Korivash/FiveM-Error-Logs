@@ -97,7 +97,7 @@ class LinuxTests(unittest.TestCase):
         (self.folder / "start.sh").chmod(0o755)
         self.server = self.folder / "run.sh"
         self.server.write_text("""#!/bin/bash
-trap 'echo bye > stopped; kill $!; exit 0' TERM
+trap 'echo bye > stopped; echo saved; kill $!; exit 0' TERM
 sleep 60 &
 echo "got $1 $2"
 wait
@@ -122,7 +122,7 @@ wait
         program.send_signal(signal.SIGTERM)
         self.assertEqual(program.wait(timeout=20), 0)
         self.assertTrue((self.folder / "stopped").exists())
-        self.assertIn("[monitor] Stopped.", program.stdout.read())
+        self.assertRegex(program.stdout.read(), r"saved\s+\[monitor\] Stopped\.")
 
     def test_a_script_without_the_right_to_run_is_explained(self):
         self.server.chmod(0o644)

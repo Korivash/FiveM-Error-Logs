@@ -177,7 +177,7 @@ def run_server(config, sender):
         if isinstance(stop, Terminated):
             process.terminate()
         try:
-            process.wait(timeout=15)
+            print(process.communicate(timeout=15)[0], end="", flush=True)
         except subprocess.TimeoutExpired:
             process.kill()
         raise
