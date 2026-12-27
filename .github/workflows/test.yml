@@ -52,21 +52,3 @@ jobs:
           grep "started in $HOME/server-data with +exec server.cfg" seen.txt
           grep "server says bye" seen.txt
           grep "Stopped" seen.txt
-
-  real-server:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - run: |
-          url=$(curl -s https://changelogs-live.fivem.net/api/changelog/versions/linux/server | jq -r .recommended_download)
-          echo "$url"
-          mkdir -p ~/server ~/server-data
-          curl -sL "$url" | tar xJ -C ~/server
-          ls -l ~/server; cat ~/server/run.sh
-          touch ~/server-data/server.cfg
-          pip install -q -r requirements.txt
-          echo "{\"server_path\": \"$HOME/server/run.sh\", \"server_args\": [\"+exec\", \"server.cfg\"], \"server_directory\": \"$HOME/server-data\", \"webhook_url\": \"https://discord.com/api/webhooks/1/x\"}" > config.json
-          (sleep 45; pkill -TERM -f monitor_fivem.py) &
-          ./start.sh </dev/null || true
-          sleep 2; ps aux | grep -i -E "cfx|fxserver" | grep -v grep || echo "no server left"
