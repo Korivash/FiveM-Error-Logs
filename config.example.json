@@ -1,0 +1,7 @@
+{
+  "server_path": "C:/FXServer/server/FXServer.exe",
+  "server_args": ["+exec", "server.cfg"],
+  "server_directory": "C:/FXServer/server-data",
+  "webhook_url": "https://discord.com/api/webhooks/your-id/your-token",
+  "restart_delay_seconds": 10
+}

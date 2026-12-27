@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-label="A server console on the left. One red error line travels to a Discord message on the right.">
+  <rect width="960" height="300" rx="14" fill="#14161b"/>
+  <g font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="14">
+    <rect x="28" y="34" width="500" height="232" rx="8" fill="#07090c" stroke="#2a2f3a"/>
+    <circle cx="48" cy="52" r="5" fill="#e0604c"/><circle cx="66" cy="52" r="5" fill="#e3b341"/><circle cx="84" cy="52" r="5" fill="#57ab5a"/>
+    <text x="48" y="88" fill="#6fbf73">[ resources] Started resource qb-core</text>
+    <text x="48" y="112" fill="#6fbf73">[ resources] Started resource qb-garages</text>
+    <text x="48" y="136" fill="#6fbf73">[ resources] Started resource qb-weed</text>
+    <rect x="40" y="147" width="476" height="24" fill="#3a1114"/>
+    <text x="48" y="164" fill="#ff7b72">[ script:qb-garages] SCRIPT ERROR: nil value</text>
+    <text x="48" y="194" fill="#6fbf73">[ resources] Started resource qb-shops</text>
+    <text x="48" y="218" fill="#6fbf73">[ svadhesive] Authenticated with cfx.re</text>
+    <text x="48" y="246" fill="#8b949e">cfx&gt; <tspan fill="#c9d1d9">_<animate attributeName="opacity" values="1;0;1" dur="1.2s" repeatCount="indefinite"/></tspan></text>
+  </g>
+  <path id="p" d="M530 159 C 565 159, 565 120, 602 120" fill="none" stroke="#ff7b72" stroke-width="2" stroke-dasharray="4 6"/>
+  <circle r="5" fill="#ff7b72"><animateMotion dur="2.4s" repeatCount="indefinite" path="M530 159 C 565 159, 565 120, 602 120"/></circle>
+  <g font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="608" y="60" width="324" height="180" rx="8" fill="#2b2d31"/>
+    <rect x="608" y="60" width="5" height="180" rx="2" fill="#ffd500"/>
+    <text x="630" y="90" fill="#f2f3f5" font-size="16" font-weight="700">FiveM Server Error</text>
+    <text x="630" y="118" fill="#b5bac1" font-size="12" font-weight="700">Script Name</text>
+    <text x="630" y="136" fill="#dbdee1" font-size="14">script:qb-garages</text>
+    <text x="630" y="160" fill="#b5bac1" font-size="12" font-weight="700">Error Detail</text>
+    <rect x="630" y="167" width="284" height="26" rx="4" fill="#1e1f22"/>
+    <text x="640" y="185" fill="#dbdee1" font-size="13" font-family="Consolas, monospace">SCRIPT ERROR: nil value</text>
+    <text x="630" y="222" fill="#949ba4" font-size="12">Server Uptime  0:42:17</text>
+  </g>
+</svg>

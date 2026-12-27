@@ -1,43 +1,90 @@
-# FiveM Server Error Monitor
+<p align="center"><img src="docs/header.svg" width="100%" alt="A server console on the left. One red error line travels to a Discord message on the right."></p>
 
-Monitor your FiveM server console for errors and send them directly to a Discord channel using webhooks. This tool helps server administrators get real-time notifications of issues, making debugging and server management more efficient.
+# FiveM Error Logs
 
-# NOTE 
-- This is not a FiveM Script, it is a python script that will run your FiveM server and check the console for errors.
+Your FiveM server already tells you what is broken. It just tells the console, at 3 AM, between nine hundred lines of `Started resource`.
 
-## Prerequisites
+This small Python program starts your server for you, reads along with the console, and sends every error line to a Discord channel.
 
-- Python 3.x installed on the machine where the FiveM server runs.
-- `requests` library for Python. Install it using:
-  ```bash
-  pip install requests
+- **Nothing to install in the server.** It is not a FiveM resource. It runs next to the server, so it costs no resmon time and works with QBCore, Qbox, ESX or nothing at all.
+- **Each error once.** A script that fails every tick gives you one message, not a flood.
+- **You keep the console.** Everything is still printed, and you can still type commands.
+- **It brings the server back.** If the server stops, it is started again after 10 seconds.
 
+## What you need
 
-# 1) Installation
-- git clone https://github.com/korivash/FiveM-Error-Logs.git
-- cd fivem-error-monitor
+- Windows with a FiveM server ([FXServer](https://docs.fivem.net/docs/server-manual/setting-up-a-server/))
+- [Python 3.9 or newer](https://www.python.org/downloads/) (tick **Add python.exe to PATH** in the installer)
+- A Discord webhook: *Channel settings > Integrations > Webhooks > New Webhook > Copy Webhook URL*
 
-#  2) Configuration:
-- Open the monitor_fivem.py script in a text editor. Modify the following lines:
-```bash
-FIVEM_SERVER_EXECUTABLE_PATH = 'path_to_your_FXServer_executable'
-DISCORD_WEBHOOK_URL = 'your_discord_webhook_url'
+## Set it up
+
+```bat
+git clone https://github.com/Korivash/FiveM-Error-Logs.git
+cd FiveM-Error-Logs
+pip install -r requirements.txt
+copy config.example.json config.json
 ```
 
-- Replace ``path_to_your_FXServer_executable`` with the path to your FiveM server's executable (FXServer.exe). ``Replace your_discord_webhook_url`` with the webhook URL from your Discord server.
+Open `config.json` and fill it in:
 
-# 3) Run the Script:
-- python monitor_fivem.py
+```json
+{
+  "server_path": "C:/FXServer/server/FXServer.exe",
+  "server_args": ["+exec", "server.cfg"],
+  "server_directory": "C:/FXServer/server-data",
+  "webhook_url": "https://discord.com/api/webhooks/your-id/your-token",
+  "restart_delay_seconds": 10
+}
+```
 
-# Usage
-1) Start the Monitor:
-Every time you want to run your FiveM server and monitor it for errors, simply run the monitor_fivem.py script.
+| Setting | What it is |
+|---|---|
+| `server_path` | Full path to `FXServer.exe`. Use forward slashes, JSON does not like single backslashes. |
+| `server_args` | What you normally type after `FXServer.exe`. Use `[]` if you start it without anything, as with txAdmin. |
+| `server_directory` | The folder the server starts in, usually the one with `server.cfg`. Leave it out to use the folder of `FXServer.exe`. |
+| `webhook_url` | Where the errors go. Keep it secret: anyone who has it can post in your channel. |
+| `restart_delay_seconds` | How long to wait before a stopped server is started again. |
 
-2) View Errors in Discord:
-When the script detects an error in the FiveM server console, it will send a detailed embed message to the Discord channel associated with the webhook. This embed will contain the error message, a timestamp, and other relevant details.
+`config.json` is ignored by git, so your webhook does not end up on GitHub by accident.
 
-3) Stop the Monitor:
-To stop the monitor, simply press CTRL+C in the terminal where the script is running.
+## Run it
 
+Double-click `errorlogstart.bat`, or:
 
-# Please Leave a Star if you download 
+```bat
+python monitor_fivem.py
+```
+
+Use this **instead of** your usual start file, not next to it. Two servers on one port will not become friends.
+
+Press `Ctrl+C` to stop the server and the monitor together.
+
+## What counts as an error
+
+Any console line with the word `error` in it. The color of the message is yellow, orange if the line also says `warning`, and red if it says `critical`.
+
+"Each error once" lasts until you restart the monitor. If the text changes, for example because it has a player ID in it, it counts as a new error.
+
+## When it does not work
+
+| What you see | What to do |
+|---|---|
+| `config.json not found` | Copy `config.example.json` to `config.json`. |
+| `config.json is not valid JSON` | Almost always a Windows path. Write `C:/FXServer`, not `C:\FXServer`. |
+| `Discord refused the message (404)` | The webhook was deleted. Make a new one. |
+| The server cannot find `server.cfg` | `server_directory` must be the folder with `server.cfg` in it. |
+| Nothing arrives, and you use txAdmin | Switch off **Quiet Mode** in the txAdmin settings. With it on, the server's output never reaches this window. |
+| `'python' is not recognized` | Install Python again and tick **Add python.exe to PATH**. |
+
+## Changing the code
+
+It is one file, `monitor_fivem.py`. The tests start a pretend server and a pretend Discord, so you need neither:
+
+```bat
+python -m unittest discover -s tests -v
+```
+
+## License
+
+[MIT](LICENSE). Use it on your server, change it, share it.
