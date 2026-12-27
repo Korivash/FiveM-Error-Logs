@@ -1,5 +1,8 @@
 import json
+import os
 import pathlib
+import signal
+import subprocess
 import sys
 import tempfile
 import threading
@@ -80,6 +83,52 @@ class EndToEndTest(unittest.TestCase):
         discord.server_close()
         self.assertEqual(len(discord.received), 1)
         self.assertIn("boom", json.dumps(discord.received[0]))
+
+
+@unittest.skipIf(os.name == "nt", "start.sh is for Linux")
+class LinuxTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix="fivem $(touch hacked) ")
+        self.addCleanup(folder.cleanup)
+        self.folder = pathlib.Path(folder.name)
+        source = pathlib.Path(monitor.__file__).parent
+        for name in ("monitor_fivem.py", "start.sh"):
+            (self.folder / name).write_bytes((source / name).read_bytes())
+        (self.folder / "start.sh").chmod(0o755)
+        self.server = self.folder / "run.sh"
+        self.server.write_text("""#!/bin/bash
+trap 'echo bye > stopped; echo saved; kill $!; exit 0' TERM
+sleep 60 &
+echo "got $1 $2"
+wait
+""", encoding="utf-8")
+        self.server.chmod(0o755)
+        self.config = {
+            "server_path": str(self.server),
+            "server_args": ["+exec", "my server.cfg"],
+            "webhook_url": "https://discord.com/api/webhooks/1/x",
+        }
+
+    def start(self):
+        (self.folder / "config.json").write_text(json.dumps(self.config), encoding="utf-8")
+        program = subprocess.Popen([str(self.folder / "start.sh")], cwd="/", stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(program.stdout.close)
+        self.addCleanup(program.kill)
+        return program
+
+    def test_kill_stops_the_server_too(self):
+        program = self.start()
+        self.assertEqual(program.stdout.readline(), "got +exec my server.cfg\n")
+        program.send_signal(signal.SIGTERM)
+        self.assertEqual(program.wait(timeout=20), 0)
+        self.assertTrue((self.folder / "stopped").exists())
+        self.assertRegex(program.stdout.read(), r"saved\s+\[monitor\] Stopped\.")
+
+    def test_a_script_without_the_right_to_run_is_explained(self):
+        self.server.chmod(0o644)
+        program = self.start()
+        self.assertIn("chmod +x", program.communicate(timeout=20)[0])
+        self.assertEqual(program.returncode, 1)
 
 
 if __name__ == "__main__":

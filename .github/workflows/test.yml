@@ -1,14 +1,54 @@
 name: test
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+        python: ["3.9", "3.13"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+
+  linux-service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck start.sh
+      - name: Set it up the way the readme says, with a pretend server
+        run: |
+          cp -r . ~/FiveM-Error-Logs && cd ~/FiveM-Error-Logs
+          python3 -m venv .venv
+          .venv/bin/pip install -qr requirements.txt
+          mkdir -p ~/server ~/server-data
+          printf '#!/bin/bash\ntrap "echo server says bye; exit" TERM\necho "started in $PWD with $*"\nwhile :; do sleep 1; done\n' > ~/server/run.sh
+          chmod +x ~/server/run.sh
+          echo "{\"server_path\": \"$HOME/server/run.sh\", \"server_args\": [\"+exec\", \"server.cfg\"], \"server_directory\": \"$HOME/server-data\", \"webhook_url\": \"https://discord.com/api/webhooks/1/x\"}" > config.json
+          mkdir -p ~/.config/systemd/user
+          cp systemd/fivem-error-logs.service ~/.config/systemd/user/
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR=/run/user/$(id -u)
+          for try in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/bus" ] && break; sleep 1; done
+          systemd-analyze --user verify ~/.config/systemd/user/fivem-error-logs.service
+          systemctl --user daemon-reload
+          systemctl --user enable --now fivem-error-logs
+          sleep 4
+          systemctl --user is-active fivem-error-logs
+          systemctl --user stop fivem-error-logs
+          sudo journalctl -q _SYSTEMD_USER_UNIT=fivem-error-logs.service --no-pager -o cat | tee seen.txt
+          grep "started in $HOME/server-data with +exec server.cfg" seen.txt
+          grep "server says bye" seen.txt
+          grep "Stopped" seen.txt

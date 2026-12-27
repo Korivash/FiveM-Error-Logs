@@ -1,0 +1,10 @@
+[Unit]
+Description=FiveM server with error messages in Discord
+
+[Service]
+ExecStart=%h/FiveM-Error-Logs/start.sh
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target
